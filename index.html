@@ -126,11 +126,13 @@ h1{font-size:clamp(36px,10vw,50px);color:var(--mint);text-align:center;text-shad
     <table id="bTable"></table>
     <div class="verdict" id="verdict"></div>
     <p class="fine">Insurance coverage: $0.00. Reason given: "not medically necessary." It's always that.</p>
+    <div id="board"></div>
     <p class="fine" id="shift"></p>
     <button class="btn" id="again">Next patient</button>
   </div>
 </section>
 
+<script src="/scores.js"></script>
 <script>
 {
 const PATHS=[
@@ -287,6 +289,7 @@ function bill(){const rows=S.log.map(({it,b})=>`<tr><td><span class="code">${it.
   $('verdict').textContent=nm(S.buzz===0?'Steadiest hands in the practice. The dentist will take credit for this.':S.buzz<=3?'Solid work. {n} will rebook. They always rebook.':S.buzz<=8?'{n} has requested a different assistant for their next visit.':'You are banned from the suction wand until further notice.');
   $('shift').textContent=`Today's shift: ${shift.seen} patient${shift.seen>1?'s':''} · ${money(shift.earned)} billed · ${shift.buzz} buzzes`;
   $('again').textContent=`Next patient: ${PATIENTS[(PI+1)%PATIENTS.length].name}`;
+  if(window.Arcade)Arcade.board($('board'),'open-wide',total,PT.name,money(Math.max(0,total)));
   $('end').classList.add('on')}
 
 $('bail').addEventListener('click',close);
