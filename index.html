@@ -295,5 +295,20 @@ $('again').addEventListener('click',()=>{$('end').classList.remove('on');setPati
 setPatient(0);
 }
 </script>
+<div id="upd" role="status" style="display:none;position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));z-index:50;background:#1b1f23;color:#fff;border-radius:14px;padding:10px 14px;font:800 15px Nunito,system-ui,sans-serif;align-items:center;gap:10px;box-shadow:0 6px 20px #0006">
+<span style="flex:1">A new version of this game is ready.</span>
+<button id="updBtn" style="min-height:44px;padding:6px 16px;border:0;border-radius:10px;background:#ffd400;color:#1b1f23;font:800 15px Nunito,sans-serif;cursor:pointer">Update</button>
+</div>
+<script>
+{
+const hash=t=>{let x=0;for(let i=0;i<t.length;i++)x=(x*31+t.charCodeAt(i))|0;return x};
+const get=()=>fetch(location.pathname,{cache:'no-store'}).then(r=>r.ok?r.text():null).then(t=>t&&hash(t)).catch(()=>null);
+let base=null;get().then(v=>base=v);
+const check=()=>{if(base===null)return;get().then(v=>{if(v!==null&&v!==base)document.getElementById('upd').style.display='flex'})};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')check()});
+addEventListener('pageshow',e=>{if(e.persisted)check()});
+document.getElementById('updBtn').addEventListener('click',()=>location.reload());
+}
+</script>
 </body>
 </html>
