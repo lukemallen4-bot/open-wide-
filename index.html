@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Open Wide!</title>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: goofy tabletop game with dental-office in-jokes
+   IDEA: the classic buzzer surgery board game, re-skinned as a dental chair visit
+   PICTURE: Gary's wide-open mouth is the game board
+   COLOUR and TYPE: scrub mint, gum pink, buzzer red; Lilita One + Nunito
+   LAYOUT: title, board, stats; full-screen procedure tray; itemized bill at the end */
+:root{color-scheme:light dark;--bg:light-dark(#bfeee3,#0d2623);--ink:light-dark(#10302c,#e6fbf6);--panel:light-dark(#ffffff,#163a36);--soft:light-dark(#5c7d78,#9cc7bf);--mint:#24a897;--red:#e02f2f;--gum:#f2a0ad}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,.big{font-family:"Lilita One",Nunito,sans-serif;font-weight:400;line-height:1.05;margin:0}
+.wrap{max-width:520px;margin:0 auto;padding:18px 14px 40px}
+h1{font-size:clamp(36px,10vw,50px);color:var(--mint);text-align:center;text-shadow:3px 3px 0 var(--red)}
+.sub{text-align:center;color:var(--soft);margin:4px 0 14px;font-weight:700}
+.pick{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:0 0 14px}
+.pick button{min-height:44px;padding:6px 16px;border-radius:22px;border:3px solid var(--mint);background:var(--panel);color:var(--ink);font:800 15px Nunito,sans-serif;cursor:pointer}
+.pick button[aria-pressed=true]{background:var(--mint);color:#fff}
+.box{background:var(--panel);border:8px solid var(--mint);border-radius:28px;padding:10px;box-shadow:0 10px 0 #18796d}
+.stage{position:relative}
+.stage svg{display:block;width:100%;height:auto}
+.spot{position:absolute;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;border:3px solid var(--mint);background:#fff;font-size:26px;display:grid;place-items:center;cursor:pointer;box-shadow:0 3px 0 #18796d;padding:0}
+.spot:focus-visible,button:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+.spot.done{opacity:.35;cursor:default;filter:grayscale(1)}
+.spot.done::after{content:"✓";position:absolute;font:28px "Lilita One";color:var(--mint)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:18px 0 10px;text-align:center}
+.stats div{background:var(--panel);border-radius:16px;padding:8px 4px}
+.stats b{display:block;font:26px "Lilita One";white-space:nowrap}
+.stats span{font-size:13px;color:var(--soft);font-weight:700}
+.how{font-size:15px;color:var(--soft);text-align:center;margin:6px 4px}
+#nose.glow,.mini.glow{animation:glow .7s ease-out}
+@keyframes glow{0%{fill:#ff2a2a;filter:drop-shadow(0 0 14px #ff3b3b)}100%{filter:none}}
+@media(prefers-reduced-motion:reduce){#nose.glow,.mini.glow{animation:none;fill:#ff2a2a}}
+.ov{position:fixed;inset:0;background:var(--bg);display:none;flex-direction:column;z-index:5}
+.ov.on{display:flex}
+.top{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--mint);color:#fff}
+.top h2{font-size:22px;flex:1}
+.top .fee{font:20px "Lilita One";white-space:nowrap}
+.btn{font:800 16px Nunito,sans-serif;min-height:44px;padding:8px 16px;border-radius:14px;border:0;background:var(--red);color:#fff;cursor:pointer;box-shadow:0 3px 0 #9b1c1c}
+.btn.ghost{background:rgba(255,255,255,.22);box-shadow:none}
+.mini{flex:none}
+.note{padding:8px 14px 0;font-weight:700;font-size:15px}
+.quip{padding:2px 14px 8px;min-height:3.2em;font-size:15px;color:var(--soft)}
+.quip.hot{color:var(--red);font-weight:800}
+.arena{position:relative;flex:1;margin:0 10px 10px;border-radius:20px;overflow:hidden;border:5px solid #c9d3d6}
+.arena canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+.card{position:absolute;inset:0;display:none;place-items:center;background:rgba(16,48,44,.55);padding:16px}
+.card.on{display:grid}
+.card>div{background:var(--panel);color:var(--ink);border-radius:22px;padding:22px;max-width:360px;text-align:center;border:5px solid var(--mint)}
+.card .big{font-size:40px;color:var(--mint)}
+.bill{background:var(--panel);border-radius:22px;padding:20px;margin:14px;overflow:auto;border:5px solid var(--mint)}
+.bill h2{font-size:30px;color:var(--mint)}
+.bill table{width:100%;border-collapse:collapse;margin:12px 0;font-size:15px}
+.bill td{padding:7px 4px;border-bottom:1px dashed var(--soft);vertical-align:top}
+.bill td:last-child{text-align:right;white-space:nowrap;font-weight:800}
+.bill .code{color:var(--soft);font-size:13px;white-space:nowrap}
+.bill tr.tot td{border:0;font:22px "Lilita One"}
+.verdict{background:var(--bg);border-radius:14px;padding:12px;font-weight:800;margin:10px 0 14px}
+.fine{font-size:13px;color:var(--soft)}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>Open Wide!</h1>
+  <p class="sub" id="sub"></p>
+  <div class="pick" id="pick" aria-label="Choose a patient"></div>
+  <div class="box"><div class="stage" id="stage">
+    <svg viewBox="0 0 400 420" id="face" role="img" aria-label="Patient">
+      <g id="back"></g>
+      <g id="ears"><circle cx="26" cy="205" r="30"/><circle cx="374" cy="205" r="30"/></g>
+      <ellipse id="head" cx="200" cy="210" rx="178" ry="205"/>
+      <ellipse cx="150" cy="40" rx="120" ry="40" fill="#fff" opacity=".15"/>
+      <g id="front"></g>
+      <path id="brows" d="M108 86 L168 100 M292 86 L232 100" stroke-width="9" stroke-linecap="round"/>
+      <circle cx="140" cy="128" r="27" fill="#fff"/><circle cx="260" cy="128" r="27" fill="#fff"/>
+      <circle cx="132" cy="118" r="11" fill="#10302c"/><circle cx="252" cy="118" r="11" fill="#10302c"/>
+      <path d="M335 105 q10 18 0 26 q-10 -8 0 -26Z" fill="#8fd3ff"/>
+      <circle id="nose" cx="200" cy="178" r="24" fill="#d43c3c"/><circle cx="192" cy="170" r="7" fill="#fff" opacity=".6"/>
+      <rect x="68" y="214" width="264" height="190" rx="92" fill="#5a1424" stroke="#c76a6a" stroke-width="10"/>
+      <ellipse cx="200" cy="262" rx="9" ry="16" fill="#c94b62"/>
+      <ellipse cx="200" cy="362" rx="98" ry="38" fill="#e8788a"/>
+      <path d="M200 330 v40" stroke="#c95a6e" stroke-width="3"/>
+      <g id="teeth" fill="#fffdf6" stroke="#e5dccb" stroke-width="2"></g>
+      <g id="acc"></g>
+    </svg>
+  </div></div>
+  <div class="stats">
+    <div><b id="sEarn">$0</b><span>Billed</span></div>
+    <div><b id="sBuzz">0</b><span>Buzzes</span></div>
+    <div><b id="sLeft">8</b><span>Problems left</span></div>
+  </div>
+  <p class="how">Pick a patient, tap a problem in their mouth, then drag it down the channel to the tray. Touch the gums and their nose lights up. Each buzz costs $25 in "emotional damages."</p>
+</main>
+
+<section class="ov" id="proc" aria-label="Procedure">
+  <div class="top">
+    <button class="btn ghost" id="bail" aria-label="Back to the chair">←</button>
+    <h2 id="pName">Item</h2>
+    <svg class="mini" width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle class="mini" id="mini" cx="15" cy="15" r="12" fill="#d43c3c" stroke="#fff" stroke-width="2"/></svg>
+    <span class="fee" id="pFee">$0</span>
+  </div>
+  <p class="note" id="pNote"></p>
+  <p class="quip" id="quip" aria-live="polite">Grab it, then drag. Tip: hold it from just below so your finger doesn't hide it.</p>
+  <div class="arena" id="arena">
+    <canvas id="cv"></canvas>
+    <div class="card" id="win"><div>
+      <p class="big">Got it!</p>
+      <p id="wFee" style="font-weight:800;font-size:20px;margin:6px 0"></p>
+      <p id="wText"></p>
+      <button class="btn" id="wBtn">Back to Gary</button>
+    </div></div>
+  </div>
+</section>
+
+<section class="ov" id="end" aria-label="Bill">
+  <div class="bill">
+    <h2>Statement of Services</h2>
+    <p class="fine"><span id="bWho"></span> · Provider: The Best Dental Assistant in the Building</p>
+    <table id="bTable"></table>
+    <div class="verdict" id="verdict"></div>
+    <p class="fine">Insurance coverage: $0.00. Reason given: "not medically necessary." It's always that.</p>
+    <p class="fine" id="shift"></p>
+    <button class="btn" id="again">Next patient</button>
+  </div>
+</section>
+
+<script>
+{
+const PATHS=[
+ {w:.2,p:[[.5,.1],[.5,.5],[.5,.9]],at:[28.75,56]},
+ {w:.17,p:[[.2,.1],[.8,.32],[.2,.56],[.75,.9]],at:[50,56]},
+ {w:.15,p:[[.15,.1],[.85,.1],[.85,.4],[.15,.4],[.15,.7],[.85,.7],[.85,.9]],at:[71.25,56]},
+ {w:.16,p:[[.15,.1],[.85,.1],[.85,.3],[.3,.3],[.3,.55],[.85,.55],[.6,.9]],at:[27.5,72]},
+ {w:.14,p:[[.12,.08],[.88,.22],[.12,.38],[.88,.54],[.12,.7],[.5,.9]],at:[72.5,72]},
+ {w:.13,p:[[.45,.48],[.65,.48],[.65,.68],[.2,.68],[.2,.22],[.85,.22],[.85,.92]],at:[35,88]},
+ {w:.12,p:[[.1,.08],[.9,.08],[.9,.28],[.1,.28],[.1,.48],[.9,.48],[.9,.68],[.1,.68],[.1,.9],[.9,.9]],at:[50,88]},
+ {w:.1,p:[[.5,.08],[.15,.2],[.85,.34],[.15,.48],[.85,.62],[.15,.76],[.5,.92]],at:[65,88]}
+];
+const PATIENTS=[
+{name:'Gary',age:41,last:'a while',skin:'#f6c9a0',ear:'#eab48a',brow:'#5b3a26',back:'',
+ front:'<path d="M62 95 Q200 -18 338 95 Q282 52 210 58 Q150 50 62 95Z" fill="#5b3a26"/><path d="M205 58 Q250 20 300 46" stroke="#5b3a26" stroke-width="6" fill="none" stroke-linecap="round"/>',acc:'',
+ items:[
+ ['🍿','Popcorn hull','D-0019',85,'Wedged in the gumline since the 2019 Oscars.','He has been poking that spot with his tongue for five years. He weeps with joy.'],
+ ['🧵','His one piece of floss','D-1110',40,'Gary swears he flosses "like, every day."','Recovered in mint condition. Never been used. Gary avoids eye contact.'],
+ ['🪨','Calculus','D-4341',120,'Rock-hard tartar. The only calculus Gary has ever done.','You could skip this thing across a lake. Bagged and labeled for the geology department.'],
+ ['🍬','Gummy worm','D-2391',60,'It has been in there so long it now pays rent.','Evicted. Its little gummy family will miss it.'],
+ ['😬','8th-grade retainer','D-8680',150,'"I wore it every night, I promise." It has a scratch-and-sniff sticker on it.','Extracted. His orthodontist has been notified and is not surprised.'],
+ ['🦷','Wisdom tooth','D-7240',350,'Not very wise. Came in sideways, like Gary at a wedding.','Out! Gary asks to keep it. Gary is going to make it a necklace.'],
+ ['🤢','Gag reflex','D-9999',200,'Triggered by bitewings, mirrors, and eye contact.','Removed at last. The whole staff thanks you. Full-mouth X-rays for everyone.'],
+ ['💍','Engagement ring','D-1DO',500,'He wanted to hide it "somewhere she\'d never look." Nailed it.','Rinsed, sterilized and returned. She said yes. You did not get invited to the wedding.']],
+ buzz:['Gary: "HRRNNGH!" (Translation: "Is that the drill?")','Gary: "Mmph hrr wuuh?" (Translation: "So how long have you been doing this?")','Gary: "Iff vat nommal?" (Translation: "Is that normal?")','Gary asks for more numbing. That\'s the fourth time.','Gary tried to close his mouth. Gary is a biter.','Gary: "Cnn I rinff?" No, Gary.','Gary: "Ahhh vey ahh mmph" (Translation: a whole story about his kayak.)']},
+{name:'Chad',age:27,last:'Bro, I brush with pre-workout',skin:'#e9b48c',ear:'#d99d74',brow:'#2b2118',back:'',
+ front:'<path d="M66 104 L84 44 L118 82 L148 22 L180 70 L210 16 L240 70 L272 26 L298 82 L322 48 L334 104 Q200 44 66 104Z" fill="#2b2118"/><rect x="40" y="96" width="320" height="18" rx="9" fill="#e02f2f"/>',
+ acc:'<path d="M150 412 Q200 395 250 412" stroke="#2b2118" stroke-width="10" fill="none" stroke-linecap="round"/>',
+ items:[
+ ['🥤','Protein shake sludge','D-WHEY',85,'Chocolate whey, set like concrete. Day 3 of his bulk.','Chiseled out. Chad asks how many grams of protein you just removed.'],
+ ['🎧','His left earbud','D-0LEG',40,'Missing since leg day. He skips leg day, so nobody knows how.','Found! It was still playing his pump-up playlist.'],
+ ['🥚','Raw egg shell','D-RAW1',120,'He drinks them raw. "For the gains, bro."','Removed. Salmonella is not covered by insurance.'],
+ ['🪥','Toothbrush bristles','D-REP5',60,'He brushes so hard it counts as cardio.','Bristles retrieved. His enamel filed a noise complaint.'],
+ ['🪞','The dental mirror','D-FLEX',150,'He kept checking his jawline in it. You had to take it away.','Confiscated. He flexed at his reflection one last time.'],
+ ['🦷','Cracked molar','D-1RM',350,'Cracked from clenching during a one-rep-max deadlift.','Out! He wants to know if it counts as a PR.'],
+ ['🏋️','The word "CrossFit"','D-WOD',200,'Lodged in there since 2014. Comes out every four minutes.','Removed. He still said it twice while you were working.'],
+ ['🔑','Gym key fob','D-24HR',500,'Stuck behind his molars after a "dynamic warm-up." Don\'t ask.','Retrieved and sanitized. He offers you a free guest pass. Decline.']],
+ buzz:['Chad: "Brrr, I ffeel vuh burrn" (Translation: "Bro, I can feel the burn.")','Chad asks if the numbing has carbs.','Chad flexed. Mid-procedure. Why.','Chad: "Mmph ehhn lifff?" (Translation: "Do you even lift?")','Chad says pain is weakness leaving the body. His eyes say otherwise.','Chad: "Wvass vat, bro?" He is asking you to spot him.']},
+{name:'Doris',age:82,last:'when Nixon was president',skin:'#f3cfb4',ear:'#e4b898',brow:'#b8b0b8',
+ back:'<g fill="#d9d4dc"><circle cx="70" cy="110" r="44"/><circle cx="330" cy="110" r="44"/><circle cx="110" cy="50" r="46"/><circle cx="290" cy="50" r="46"/><circle cx="200" cy="30" r="52"/></g>',
+ front:'<g fill="#e6e2e8"><circle cx="100" cy="78" r="28"/><circle cx="150" cy="58" r="30"/><circle cx="200" cy="52" r="30"/><circle cx="250" cy="58" r="30"/><circle cx="300" cy="78" r="28"/></g>',
+ acc:'<g fill="none" stroke="#8a5a9c" stroke-width="6"><circle cx="140" cy="128" r="36"/><circle cx="260" cy="128" r="36"/><path d="M176 126 Q200 112 224 126"/></g><circle cx="26" cy="240" r="9" fill="#fff"/><circle cx="374" cy="240" r="9" fill="#fff"/>',
+ items:[
+ ['🍬','Purse butterscotch','D-PURS',85,'Fished out of her handbag. The lint is "extra flavor, dear."','Removed. She offers you one. It is also linty.'],
+ ['🧶','Knitting yarn','D-KNIT',40,'She knits during cleanings. Nobody knows how.','Unspooled. She finishes a scarf for you before you can say "rinse."'],
+ ['💄','Lipstick on her teeth','D-CORL',120,'"Coral Sunset," applied freehand. Mostly to the teeth.','Polished off. She reapplies immediately. On the teeth.'],
+ ['🪙','Slot machine quarter','D-1998',60,'Saved from a casino bus trip in 1998. "For luck."','Returned. She says she\'s "feeling lucky" and winks. You are concerned.'],
+ ['🧾','Expired coupon','D-1987',150,'Denture cleaner, 30¢ off, expired 1987. She wants to use it today.','Extracted. The front desk has been warned. The front desk is scared.'],
+ ['🦷','Her partial','D-5213',350,'"It just pops out sometimes, dear." At bingo. At church. At your cousin\'s wedding.','Out, cleaned and back in. She clicks it at you approvingly.'],
+ ['🎲','Bingo dauber cap','D-B12',200,'Bitten off in a rage. She insists she was robbed last Tuesday.','Removed. She names the woman who cheated. Her name is Linda.'],
+ ['🤫','Gossip about Linda','D-TEA',500,'Held in for 40 years. It wants out.','Released. You now know far too much about Linda from church.']],
+ buzz:['Doris: "Mmph hhh dearr" (Translation: "In my day we pulled them with a string and a door, dear.")','Doris asks if you\'re single. She has a grandson. He "does computers."','Doris has started telling you about her hip. Again.','Doris turned her hearing aid off. Good luck.','Doris: "Ow, sweetie." Said with zero emotion.','Doris pats your hand. "You\'ll get it, honey." Brutal.']},
+{name:'Brenda',age:38,last:'she\'d like to speak to a manager about that question',skin:'#f6d0ae',ear:'#e8b994',brow:'#a07a2c',
+ back:'<path d="M22 200 Q10 0 200 0 Q390 0 378 200 L378 330 Q368 362 338 342 L62 342 Q32 362 22 330Z" fill="#e8c15a"/>',
+ front:'<path d="M48 124 Q86 8 222 18 Q334 28 352 124 Q300 62 198 70 Q118 70 48 124Z" fill="#e8c15a"/><path d="M222 18 Q160 40 120 96" stroke="#d4a93e" stroke-width="5" fill="none"/>',
+ acc:'<g fill="none" stroke="#e0b100" stroke-width="5"><circle cx="26" cy="248" r="14"/><circle cx="374" cy="248" r="14"/></g>',
+ items:[
+ ['🍷','Red wine stain','D-BOOK',85,'From "one glass" at book club. Book club hasn\'t read a book since 2021.','Lifted. She says it was "a light pour."'],
+ ['☕','Coffee stain','D-6PMP',40,'Venti, six pumps, every morning. Her teeth are now "eggshell."','Gone. She asks if whitening is covered. It isn\'t.'],
+ ['💅','Acrylic nail','D-NAIL',120,'Lost while biting her nails during the X-rays.','Recovered. Still perfectly shaped. She\'s impressed and also mad about it.'],
+ ['🫒','Martini olive pit','D-DRTY',60,'"It was a Tuesday, okay?"','Pitted. She asks for the olive back.'],
+ ['🍫','Emergency chocolate','D-SOS',150,'She keeps a square in her cheek "for emergencies." Like this one.','Removed. She eats it immediately. Emergency confirmed.'],
+ ['📱','Her self-diagnosis','D-WEB',350,'She googled her symptoms in the waiting room. She has 11 rare diseases.','Removed. She now has zero rare diseases. She seems disappointed.'],
+ ['😤','Her grinding habit','D-RPLY',200,'Activated every time someone hits "Reply All."','Extracted. Somewhere, an inbox exhales.'],
+ ['⭐','A one-star review','D-1STR',500,'Drafted in the waiting room before her appointment even started.','Deleted. She bumps it to four stars "because you were sweet."']],
+ buzz:['Brenda: "Ivv vis covvd?" (Translation: "Is this covered?")','Brenda asks to speak to the dentist. The dentist is hiding in the sterilization room.','Brenda just googled "is buzzing normal."','Brenda asks if you\'re "even certified." You are.','Brenda: "Hhnng, I gnnw my righffs" (Translation: "I know my rights.")','Brenda is livestreaming this. Wave.']}
+];
+const GEN=['Somewhere down the hall, a hygienist sighs.','The dentist yells "SUCTION!" at nobody in particular.','{n}\'s nose is glowing. That is not in the chart.','{n} is doing the "thumbs up, I\'m fine" while visibly crying.','{n} is gripping the armrests like it\'s a rollercoaster.','You hit a nerve. Literally. {n} is writing a Yelp review in their head.'];
+const DROP=['You let go. {n} swallowed. {n} is fine. Probably.','Dropped it. Right back where it started, just like {n}\'s brushing routine.','It slipped. {n} didn\'t notice; they\'re watching the ceiling TV.'];
+const $=id=>document.getElementById(id);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const money=n=>(n<0?'−$':'$')+Math.abs(n).toLocaleString();
+const nm=s=>s.replace(/\{n\}/g,PT.name);
+
+let t='';for(let i=0;i<7;i++){t+=`<rect x="${98+i*30}" y="220" width="26" height="30" rx="8"/><rect x="${113+i*25}" y="368" width="22" height="26" rx="7"/>`}
+$('teeth').innerHTML=t;
+
+let PI=0,PT,ITEMS,S,shift={earned:0,buzz:0,seen:0};
+function setPatient(i){PI=i;PT=PATIENTS[i];ITEMS=PT.items.map((a,k)=>({e:a[0],n:a[1],code:a[2],fee:a[3],note:a[4],win:a[5],...PATHS[k]}));
+  $('head').setAttribute('fill',PT.skin);$('ears').setAttribute('fill',PT.ear);$('brows').setAttribute('stroke',PT.brow);
+  $('back').innerHTML=PT.back;$('front').innerHTML=PT.front;$('acc').innerHTML=PT.acc;
+  $('sub').textContent=`Patient: ${PT.name}, ${PT.age} · Last cleaning: "${PT.last}"`;
+  $('face').setAttribute('aria-label',`${PT.name}, mouth wide open, nervously awaiting treatment`);
+  $('pick').innerHTML=PATIENTS.map((p,k)=>`<button data-k="${k}" aria-pressed="${k===i}">${p.name}</button>`).join('');
+  S={earned:0,buzz:0,done:new Set(),log:[]};renderBoard()}
+$('pick').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setPatient(+b.dataset.k)});
+function renderBoard(){
+  $('stage').querySelectorAll('.spot').forEach(b=>b.remove());
+  ITEMS.forEach((it,i)=>{const b=document.createElement('button');b.className='spot'+(S.done.has(i)?' done':'');b.style.left=it.at[0]+'%';b.style.top=it.at[1]+'%';b.textContent=it.e;b.setAttribute('aria-label',it.n+(S.done.has(i)?' (done)':''));b.disabled=S.done.has(i);b.addEventListener('click',()=>open(i));$('stage').appendChild(b)});
+  $('sEarn').textContent=money(S.earned-S.buzz*25);$('sBuzz').textContent=S.buzz;$('sLeft').textContent=ITEMS.length-S.done.size;
+}
+
+const hapL=document.createElement('label'),hapI=document.createElement('input');hapI.type='checkbox';hapI.setAttribute('switch','');hapL.append(hapI);hapL.style.cssText='position:fixed;left:-9999px;opacity:0;pointer-events:none';hapL.setAttribute('aria-hidden','true');document.body.append(hapL);
+function haptic(pat){try{if(navigator.vibrate&&navigator.vibrate(pat))return}catch(e){}
+  const n=Array.isArray(pat)?Math.ceil(pat.length/2):1;for(let i=0;i<n;i++)setTimeout(()=>{try{hapL.click()}catch(e){}},i*90)}
+let AC=null;
+function audio(){try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}}
+function tone(f,d,type,v,when=0){if(!AC)return;try{const o=AC.createOscillator(),g=AC.createGain(),s=AC.currentTime+when;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,s);g.gain.exponentialRampToValueAtTime(.001,s+d);o.connect(g).connect(AC.destination);o.start(s);o.stop(s+d)}catch(e){}}
+
+const cv=$('cv'),ctx=cv.getContext('2d');
+let cur=-1,pos={x:0,y:0},finger=null,off=null,holding=false,flashT=0,itemBuzz=0,lock=0,raf=0,dots=[];
+for(let i=0;i<70;i++)dots.push([Math.random(),Math.random(),1+Math.random()*3]);
+const W=()=>cv.clientWidth,H=()=>cv.clientHeight;
+const hw=()=>ITEMS[cur].w*Math.min(W(),H())/2;
+const pts=()=>ITEMS[cur].p.map(([x,y])=>({x:x*W(),y:y*H()}));
+function segD(p,a,b){const dx=b.x-a.x,dy=b.y-a.y,l=dx*dx+dy*dy;let u=l?((p.x-a.x)*dx+(p.y-a.y)*dy)/l:0;u=Math.max(0,Math.min(1,u));return Math.hypot(p.x-a.x-u*dx,p.y-a.y-u*dy)}
+function inside(p){const P=pts();let m=1e9;for(let i=0;i<P.length-1;i++)m=Math.min(m,segD(p,P[i],P[i+1]));return m<=hw()*.78}
+function size(){const r=devicePixelRatio||1;cv.width=W()*r;cv.height=H()*r;ctx.setTransform(r,0,0,r,0,0);if(!holding&&cur>=0)pos=pts()[0]}
+const ro=new ResizeObserver(size);ro.observe(cv);
+
+function draw(){
+  if(cur<0)return;const w=W(),h=H(),P=pts(),r=hw(),end=P[P.length-1];
+  const g=ctx.createLinearGradient(0,0,0,h);g.addColorStop(0,'#f7b6c1');g.addColorStop(1,'#e8899b');ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+  ctx.fillStyle='rgba(255,255,255,.2)';for(const d of dots){ctx.beginPath();ctx.arc(d[0]*w,d[1]*h,d[2],0,7);ctx.fill()}
+  ctx.beginPath();P.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.lineJoin=ctx.lineCap='round';
+  ctx.strokeStyle='#7f8c92';ctx.lineWidth=r*2+12;ctx.stroke();
+  ctx.strokeStyle='#e3eaec';ctx.lineWidth=r*2+6;ctx.stroke();
+  ctx.strokeStyle='#5a1424';ctx.lineWidth=r*2;ctx.stroke();
+  ctx.fillStyle='#cfd8dc';ctx.strokeStyle='#7f8c92';ctx.lineWidth=3;ctx.beginPath();ctx.arc(end.x,end.y,r*.95,0,7);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#4b5a60';ctx.font=`800 ${Math.max(11,r*.42)}px Nunito,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('TRAY',end.x,end.y);
+  if(holding&&finger){ctx.strokeStyle='#dfe6e9';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(finger.x,finger.y);ctx.lineTo(pos.x,pos.y);ctx.stroke()}
+  ctx.font=`${Math.max(22,r*1.25)}px serif`;ctx.fillText(ITEMS[cur].e,pos.x,pos.y+1);
+  const a=Math.max(0,1-(performance.now()-flashT)/500);
+  if(a>0){ctx.fillStyle=`rgba(224,47,47,${a*.45})`;ctx.fillRect(0,0,w,h);ctx.fillStyle=`rgba(255,255,255,${a})`;ctx.font=`${Math.min(w,h)*.16}px "Lilita One",sans-serif`;ctx.fillText('BZZZT!',w/2,h/2)}
+  raf=requestAnimationFrame(draw);
+}
+function say(s,hot){const q=$('quip');q.textContent=s;q.classList.toggle('hot',!!hot)}
+function glow(){for(const el of [$('nose'),$('mini')]){el.classList.remove('glow');void el.getBoundingClientRect();el.classList.add('glow')}}
+
+function open(i){cur=i;itemBuzz=0;holding=false;const it=ITEMS[i];$('pName').textContent=it.n;$('pFee').textContent=money(it.fee);$('pNote').textContent=it.note;
+  say('Grab it, then drag. Tip: hold it from just below so your finger doesn\'t hide it.');$('win').classList.remove('on');$('proc').classList.add('on');size();cancelAnimationFrame(raf);draw()}
+function close(){cancelAnimationFrame(raf);cur=-1;$('proc').classList.remove('on');renderBoard();if(S.done.size===ITEMS.length)bill()}
+
+function buzz(){holding=false;S.buzz++;itemBuzz++;flashT=performance.now();lock=flashT+500;pos=pts()[0];glow();say(nm(Math.random()<.6?pick(PT.buzz):pick(GEN)),true);
+  tone(95,.45,'sawtooth',.25);tone(101,.45,'square',.12);haptic([90,50,90,50,220])}
+function win(){holding=false;const it=ITEMS[cur];S.done.add(cur);S.earned+=it.fee;S.log.push({it,b:itemBuzz});
+  tone(660,.15,'triangle',.25);haptic([40,60,40]);tone(990,.3,'triangle',.25,.12);
+  $('wFee').textContent='+'+money(it.fee)+' billed'+(itemBuzz?` · ${itemBuzz} buzz${itemBuzz>1?'es':''}`:' · clean extraction');$('wText').textContent=it.win;
+  $('wBtn').textContent=S.done.size===ITEMS.length?'Print the bill':`Back to ${PT.name}`;$('win').classList.add('on')}
+
+const at=ev=>{const b=cv.getBoundingClientRect();return{x:ev.clientX-b.left,y:ev.clientY-b.top}};
+cv.addEventListener('pointerdown',ev=>{audio();if(cur<0||$('win').classList.contains('on')||performance.now()<lock)return;const f=at(ev);
+  if(Math.hypot(f.x-pos.x,f.y-pos.y)<Math.max(60,hw()*1.6)){holding=true;finger=f;off={x:pos.x-f.x,y:pos.y-f.y};try{cv.setPointerCapture(ev.pointerId)}catch(e){}tone(440,.06,'sine',.08);haptic(15)}});
+cv.addEventListener('pointermove',ev=>{if(!holding)return;const f=at(ev);finger=f;const tx=f.x+off.x,ty=f.y+off.y,d=Math.hypot(tx-pos.x,ty-pos.y),n=Math.max(1,Math.ceil(d/3)),sx=pos.x,sy=pos.y;
+  const P=pts(),end=P[P.length-1];
+  for(let k=1;k<=n;k++){const q={x:sx+(tx-sx)*k/n,y:sy+(ty-sy)*k/n};if(!inside(q)){buzz();return}pos=q;if(Math.hypot(q.x-end.x,q.y-end.y)<hw()*.55){win();return}}});
+function letGo(){if(!holding)return;holding=false;pos=pts()[0];say(nm(pick(DROP)))}
+cv.addEventListener('pointerup',letGo);cv.addEventListener('pointercancel',letGo);
+
+function bill(){const rows=S.log.map(({it,b})=>`<tr><td><span class="code">${it.code}</span><br>${it.n}${b?` <span class="code">(${b} buzz${b>1?'es':''})</span>`:''}</td><td>${money(it.fee)}</td></tr>`).join('');
+  const dmg=S.buzz*25,total=S.earned-dmg;shift.earned+=total;shift.buzz+=S.buzz;shift.seen++;
+  $('bWho').textContent=`Patient: ${PT.name}`;
+  $('bTable').innerHTML=rows+`<tr><td><span class="code">D-OOPS</span><br>${PT.name}'s emotional damages (${S.buzz} × $25)</td><td>${money(-dmg)}</td></tr><tr class="tot"><td>Total billed</td><td>${money(total)}</td></tr>`;
+  $('verdict').textContent=nm(S.buzz===0?'Steadiest hands in the practice. The dentist will take credit for this.':S.buzz<=3?'Solid work. {n} will rebook. They always rebook.':S.buzz<=8?'{n} has requested a different assistant for their next visit.':'You are banned from the suction wand until further notice.');
+  $('shift').textContent=`Today's shift: ${shift.seen} patient${shift.seen>1?'s':''} · ${money(shift.earned)} billed · ${shift.buzz} buzzes`;
+  $('again').textContent=`Next patient: ${PATIENTS[(PI+1)%PATIENTS.length].name}`;
+  $('end').classList.add('on')}
+
+$('bail').addEventListener('click',close);
+$('wBtn').addEventListener('click',close);
+$('again').addEventListener('click',()=>{$('end').classList.remove('on');setPatient((PI+1)%PATIENTS.length)});
+setPatient(0);
+}
+</script>
+</body>
+</html>
